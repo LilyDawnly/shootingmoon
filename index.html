@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>不要随便买二手电脑</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #000;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            user-select: none;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .main-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 左侧文字区域 */
+        .text-area {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.8s ease;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 2;
+            background: #000;
+        }
+        .text-area.shrink {
+            width: 50%;
+        }
+        .text-area.fade-out {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        .text-container {
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            transition: opacity 0.6s ease;
+        }
+
+        .line {
+            font-size: clamp(1.4rem, 6vw, 3rem);
+            line-height: 1.5;
+            color: #e6dcc8;
+            letter-spacing: 0.06em;
+            min-height: 1.6em;
+            width: 100%;
+            text-align: center;
+        }
+        .line.hidden {
+            visibility: hidden;
+        }
+        .line .char {
+            display: inline;
+            opacity: 0;
+            transition: opacity 0.08s ease;
+        }
+        .line .char.visible {
+            opacity: 1;
+        }
+
+        /* 底部提示 */
+        .footer-tip {
+            color: #6a5f4e;
+            font-size: clamp(0.8rem, 2vw, 1.1rem);
+            font-family: 'Courier New', monospace;
+            letter-spacing: 0.15em;
+            padding: 20px 0 30px 0;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+            text-align: center;
+            width: 100%;
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+        }
+        .footer-tip.hidden {
+            opacity: 0;
+        }
+
+        /* 右侧图片区域 */
+        .image-area {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100vh;
+            background: #000;
+            transform: translateX(100%);
+            transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.6s ease;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        .image-area.slide-in {
+            transform: translateX(0);
+        }
+        .image-area.fade-out {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        .image-area img {
+            max-width: 90%;
+            max-height: 80%;
+            object-fit: contain;
+            display: block;
+            border-radius: 8px;
+            box-shadow: 0 0 60px rgba(180, 150, 100, 0.15);
+        }
+
+        .image-placeholder {
+            color: #4a4035;
+            font-size: 1.2rem;
+            letter-spacing: 0.1em;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        /* ----- 最终场景：新文字 + 链接 ----- */
+        .final-scene {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            padding: 2rem;
+        }
+        .final-scene.active {
+            display: flex;
+        }
+
+        .final-text {
+            font-size: clamp(1.8rem, 7vw, 3.6rem);
+            color: #e6dcc8;
+            letter-spacing: 0.06em;
+            line-height: 1.6;
+            text-align: center;
+            max-width: 800px;
+            padding: 0 1rem;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .final-link {
+            margin-top: 2.5rem;
+            font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+            color: #8a7a62;
+            letter-spacing: 0.1em;
+            border-bottom: 1px solid #3a332a;
+            padding-bottom: 6px;
+            transition: color 0.3s, border-color 0.3s;
+            cursor: pointer;
+            animation: fadeIn 1s ease 0.3s both;
+            text-decoration: none;
+        }
+        .final-link:hover {
+            color: #b8a58b;
+            border-color: #6a5f4e;
+        }
+        .final-link .link-placeholder {
+            color: #6a5f4e;
+            font-size: 0.7em;
+            display: block;
+            margin-top: 4px;
+            letter-spacing: 0.05em;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .text-area.shrink {
+                width: 100%;
+                height: 50%;
+            }
+            .image-area {
+                width: 100%;
+                height: 50%;
+                top: auto;
+                bottom: 0;
+                transform: translateY(100%);
+            }
+            .image-area.slide-in {
+                transform: translateY(0);
+            }
+            .image-area img {
+                max-height: 70%;
+            }
+            .text-area {
+                padding: 0.8rem;
+            }
+            .line {
+                font-size: clamp(1.1rem, 5vw, 1.8rem);
+            }
+            .footer-tip {
+                font-size: clamp(0.6rem, 2vw, 0.8rem);
+                padding: 10px 0 15px 0;
+                bottom: 5px;
+            }
+            .final-text {
+                font-size: clamp(1.4rem, 6vw, 2.4rem);
+            }
+            .final-link {
+                font-size: clamp(0.8rem, 2vw, 1rem);
+                margin-top: 2rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .line {
+                font-size: clamp(1rem, 4.5vw, 1.5rem);
+                line-height: 1.6;
+            }
+            .text-container {
+                padding: 0.4rem;
+            }
+            .footer-tip {
+                font-size: 0.6rem;
+                padding: 8px 0 12px 0;
+            }
+            .final-text {
+                font-size: clamp(1.2rem, 5vw, 1.8rem);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container" id="mainContainer">
+        <!-- 左侧文字区域 -->
+        <div class="text-area" id="textArea">
+            <div class="text-container" id="textContainer">
+                <div class="line" id="line1">你是一个爱淘二手货的复古爱好者</div>
+                <div class="line hidden" id="line2"></div>
+                <div class="line hidden" id="line3"></div>
+            </div>
+            <div class="footer-tip" id="footerTip">请点击任意地方继续</div>
+        </div>
+
+        <!-- 右侧图片区域 -->
+        <div class="image-area" id="imageArea">
+            <img src="images/chat.jpg" alt="chat" id="chatImage" onerror="this.style.display='none'; document.getElementById('placeholder').style.display='block';">
+            <div class="image-placeholder" id="placeholder" style="display:none;">
+                ⚡ chat.jpg<br>
+                <span style="font-size:0.7rem;opacity:0.6;">(请将图片命名为 chat.jpg 放在同目录)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最终场景 -->
+    <div class="final-scene" id="finalScene">
+        <div class="final-text">算了，事已至此总要把二百块弄回本吧</div>
+        <a href="登陆页面.html" class="final-link" id="finalLink">
+            点击此处前往破解电脑密码
+        </a>
+    </div>
+
+    <script>
+        (function() {
+            const TYPING_SPEED = 80;
+            const LINES = [
+                '某天你在同城刷到了一条好物贴',
+                '你怒花二百买了一台成色还不错的复古电脑'
+            ];
+
+            const line2El = document.getElementById('line2');
+            const line3El = document.getElementById('line3');
+            const footerTip = document.getElementById('footerTip');
+            const textArea = document.getElementById('textArea');
+            const imageArea = document.getElementById('imageArea');
+            const chatImage = document.getElementById('chatImage');
+            const mainContainer = document.getElementById('mainContainer');
+            const finalScene = document.getElementById('finalScene');
+            const finalLink = document.getElementById('finalLink');
+
+            let currentLineIndex = 0;
+            let charIndex = 0;
+            let timer = null;
+            let isTyping = false;
+            let isComplete = false;
+            let isWaitingForClick = true;
+            let isImageShown = false;
+            let isFinalSceneShown = false;
+
+            function buildChars(text, targetEl) {
+                targetEl.innerHTML = '';
+                for (let i = 0; i < text.length; i++) {
+                    const span = document.createElement('span');
+                    span.className = 'char';
+                    span.textContent = text[i];
+                    targetEl.appendChild(span);
+                }
+            }
+
+            function typeNextChar() {
+                if (currentLineIndex >= LINES.length) {
+                    isTyping = false;
+                    isComplete = true;
+                    isWaitingForClick = true;
+                    footerTip.classList.add('hidden');
+                    return;
+                }
+
+                const targetEl = (currentLineIndex === 0) ? line2El : line3El;
+
+                if (targetEl.children.length === 0) {
+                    buildChars(LINES[currentLineIndex], targetEl);
+                    targetEl.classList.remove('hidden');
+                    charIndex = 0;
+                }
+
+                const chars = targetEl.children;
+                if (charIndex < chars.length) {
+                    chars[charIndex].classList.add('visible');
+                    charIndex++;
+                    timer = setTimeout(typeNextChar, TYPING_SPEED);
+                } else {
+                    isTyping = false;
+                    isWaitingForClick = true;
+                    currentLineIndex++;
+                    charIndex = 0;
+                    if (currentLineIndex < LINES.length) {
+                        footerTip.classList.remove('hidden');
+                        footerTip.textContent = '请点击任意地方继续';
+                    } else {
+                        isComplete = true;
+                        isWaitingForClick = true;
+                        footerTip.classList.add('hidden');
+                    }
+                }
+            }
+
+            // 触发文字
+            function startTyping() {
+                if (isImageShown) return;
+                if (isFinalSceneShown) return;
+
+                if (isComplete && isWaitingForClick) {
+                    showImage();
+                    return;
+                }
+
+                if (isComplete) return;
+                if (isTyping) return;
+                if (!isWaitingForClick) return;
+                if (currentLineIndex >= LINES.length) {
+                    isComplete = true;
+                    isWaitingForClick = true;
+                    footerTip.classList.add('hidden');
+                    return;
+                }
+
+                isWaitingForClick = false;
+                isTyping = true;
+
+                const targetEl = (currentLineIndex === 0) ? line2El : line3El;
+                targetEl.innerHTML = '';
+                targetEl.classList.add('hidden');
+
+                typeNextChar();
+            }
+
+            // 显示图片
+            function showImage() {
+                if (isImageShown) return;
+                isImageShown = true;
+                isWaitingForClick = false;
+
+                footerTip.classList.add('hidden');
+
+                textArea.classList.add('shrink');
+                imageArea.classList.add('slide-in');
+
+                chatImage.onerror = function() {
+                    this.style.display = 'none';
+                    document.getElementById('placeholder').style.display = 'block';
+                };
+            }
+
+            // 最终场景：文字图片消失，显示新文字+链接
+            function showFinalScene() {
+                if (isFinalSceneShown) return;
+                if (!isImageShown) return;
+
+                isFinalSceneShown = true;
+
+                // 文字区域淡出
+                textArea.classList.add('fade-out');
+                // 图片区域淡出
+                imageArea.classList.add('fade-out');
+
+                // 延迟后显示最终场景
+                setTimeout(function() {
+                    mainContainer.style.display = 'none';
+                    finalScene.classList.add('active');
+                }, 700);
+            }
+
+            // 点击处理
+            function handleClick() {
+                if (isFinalSceneShown) return;
+
+                // 如果图片已显示，且文字已完全消失（即进入最终场景触发状态）
+                if (isImageShown && isComplete) {
+                    showFinalScene();
+                    return;
+                }
+
+                startTyping();
+            }
+
+            // ---------- 事件绑定 ----------
+            document.addEventListener('click', function(e) {
+                // 如果点击的是链接，不阻止默认行为，但也不触发页面逻辑
+                if (e.target.closest('.final-link')) return;
+                handleClick();
+            });
+
+            document.addEventListener('touchstart', function(e) {
+                if (e.target.closest('.final-link')) return;
+                handleClick();
+            }, { passive: true });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleClick();
+                }
+            });
+
+            // ---------- 初始化 ----------
+            line2El.innerHTML = '';
+            line3El.innerHTML = '';
+            line2El.classList.add('hidden');
+            line3El.classList.add('hidden');
+            footerTip.classList.remove('hidden');
+            footerTip.textContent = '请点击任意地方继续';
+            isWaitingForClick = true;
+            isComplete = false;
+            isImageShown = false;
+            isFinalSceneShown = false;
+
+            imageArea.classList.remove('slide-in');
+            imageArea.classList.remove('fade-out');
+            textArea.classList.remove('shrink');
+            textArea.classList.remove('fade-out');
+            mainContainer.style.display = 'flex';
+            finalScene.classList.remove('active');
+
+            console.log('✨ 完整叙事流程：文字 → 图片(jpg) → 最终场景 → 链接到登陆页面.html');
+        })();
+    </script>
+
+</body>
+</html>

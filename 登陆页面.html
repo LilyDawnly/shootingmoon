@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>登录</title>
+    <style>
+        /* ========== 原有样式（完全保留） ========== */
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+            overflow: hidden;
+        }
+        body {
+            background: #000
+        }
+        #bg {
+            position: fixed;
+            inset: 0;
+            background: url("images/桌面背景.jpg") center/cover no-repeat;
+        }
+        #vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, transparent 35%, rgba(0, 0, 0, .55) 100%)
+        }
+        #login {
+            position: absolute;
+            left: 50%;
+            top: 43%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: #fff;
+            transition: none;
+        }
+
+        .avatar-frame {
+            width: 200px;
+            height: 200px;
+            margin: auto;
+            border-radius: 16px;
+            padding: 0;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 5px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: border-color 0.05s, box-shadow 0.05s;
+        }
+        .avatar-frame:hover {
+            transform: scale(1.03);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+        }
+        .avatar {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+            display: block;
+        }
+
+        .row {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px
+        }
+        input {
+            width: 280px;
+            max-width: 78%;
+            height: 55px;
+            padding: 0 10px;
+            border: 1px solid #6f6f6f;
+            border-radius: 10px;
+            outline: none;
+            background: linear-gradient(#ffffff, #f3f3f3);
+            box-shadow: inset 0 1px 3px #888888, 0 1px 3px #234;
+            font-size: 21px;
+            letter-spacing: 3px;
+            color: #111111;
+            transition: border-color 0.05s, box-shadow 0.05s;
+            flex-shrink: 0;
+        }
+        button {
+            flex: 0 0 54px;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            border: 1px solid #456d83;
+            cursor: pointer;
+            color: white;
+            font-size: 29px;
+            background: linear-gradient(#d8f5ff 0%, #8bcce9 45%, #428bb2 55%, #8ecce7 100%);
+            box-shadow: inset 0 1px 2px #ffffff, 0 2px 5px #123;
+            text-shadow: 0 1px 2px #234;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: border-color 0.05s, box-shadow 0.05s;
+        }
+        .left,
+        .right {
+            position: fixed;
+            bottom: 18px;
+            color: #fff;
+            text-shadow: 0 1px 3px #000;
+            transition: none;
+        }
+        .left {
+            left: 18px
+        }
+        .right {
+            right: 18px
+        }
+
+        #hint {
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 12px;
+            font-size: 18px;
+            font-weight: 300;
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+            letter-spacing: 1px;
+            min-height: 28px;
+            transition: opacity 0.3s;
+        }
+
+        /* ========== 渗血+流动动画 ========== */
+        #happy {
+            display: inline-block;
+            transition: none;
+        }
+        #happy.bleeding {
+            animation: bleedAndFlow 5s ease-in-out forwards;
+        }
+
+        @keyframes bleedAndFlow {
+            0% {
+                color: rgba(255, 255, 255, 0.9);
+                text-shadow: 0 0 0 transparent;
+                transform: translateY(0) scaleY(1);
+                filter: blur(0px);
+            }
+            15% {
+                color: #ff8a8a;
+                text-shadow: 1px 0 3px rgba(200, 0, 0, 0.15), -1px 0 3px rgba(200, 0, 0, 0.15);
+                transform: translateY(2px) scaleY(1.02);
+                filter: blur(0.3px);
+            }
+            30% {
+                color: #ff5e5e;
+                text-shadow: 2px 0 5px rgba(200, 0, 0, 0.25), -2px 0 5px rgba(200, 0, 0, 0.25), 0 2px 5px rgba(200, 0, 0, 0.15);
+                transform: translateY(5px) scaleY(1.05);
+                filter: blur(0.6px);
+            }
+            50% {
+                color: #e63939;
+                text-shadow: 4px 0 8px rgba(200, 0, 0, 0.4), -4px 0 8px rgba(200, 0, 0, 0.4), 0 4px 8px rgba(200, 0, 0, 0.3), 2px 2px 12px rgba(150, 0, 0, 0.25);
+                transform: translateY(10px) scaleY(1.1);
+                filter: blur(1px);
+            }
+            70% {
+                color: #b31b1b;
+                text-shadow: 6px 0 12px rgba(200, 0, 0, 0.5), -6px 0 12px rgba(200, 0, 0, 0.5), 0 6px 12px rgba(200, 0, 0, 0.4), 3px 3px 18px rgba(150, 0, 0, 0.35), -3px -3px 18px rgba(150, 0, 0, 0.25);
+                transform: translateY(16px) scaleY(1.18);
+                filter: blur(1.5px);
+            }
+            100% {
+                color: #8B0000;
+                text-shadow: 8px 0 16px rgba(200, 0, 0, 0.6), -8px 0 16px rgba(200, 0, 0, 0.6), 0 8px 16px rgba(200, 0, 0, 0.5), 4px 4px 24px rgba(150, 0, 0, 0.45), -4px -4px 24px rgba(150, 0, 0, 0.35), 0 0 40px rgba(130, 0, 0, 0.25);
+                transform: translateY(24px) scaleY(1.3);
+                filter: blur(2px);
+            }
+        }
+
+        /* ========== 横向线条干扰（辅助） ========== */
+        .glitch-line {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.7);
+            pointer-events: none;
+            z-index: 9998;
+            border-radius: 0;
+            box-shadow: 0 0 2px rgba(255, 255, 255, 0.3);
+            transition: none;
+            opacity: 0;
+            height: 1px;
+        }
+        .glitch-line.active {
+            opacity: 1;
+        }
+
+        /* ========== SVG 波浪扭曲滤镜 ========== */
+        body.glitch-wave {
+            filter: url(#waveDistortion);
+        }
+
+        /* 干扰时闪烁效果 */
+        body.glitch-wave #vignette {
+            animation: flicker 0.1s infinite alternate;
+        }
+        @keyframes flicker {
+            0% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- SVG 滤镜定义 -->
+    <svg style="position:absolute;width:0;height:0;" aria-hidden="true">
+        <filter id="waveDistortion">
+            <feTurbulence type="fractalNoise" baseFrequency="0.03 0.12" numOctaves="3" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="25" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+    </svg>
+
+    <div id="bg"></div>
+    <div id="vignette"></div>
+    <main id="login">
+        <div class="avatar-frame">
+            <img class="avatar" src="images/知礼头像.jpg" alt="avatar">
+        </div>
+        <h1>知礼</h1>
+        <div class="row">
+            <input type="password" id="passwordInput" placeholder="密码">
+            <button id="loginBtn">➜</button>
+        </div>
+        <div id="hint"></div>
+    </main>
+    <footer class="left">Ease of Access</footer>
+    <footer class="right">🌐 EN ⏻</footer>
+
+    <script>
+        (function() {
+            const input = document.getElementById('passwordInput');
+            const btn = document.getElementById('loginBtn');
+            const hint = document.getElementById('hint');
+            const body = document.body;
+
+            let bleedTimer = null;
+            let flowTimer = null;
+            let glitchTimer = null;
+            let lineInterval = null;
+            let glitchActive = false;
+            let lines = [];
+
+            // ---- 创建横向线条 ----
+            function createGlitchLines() {
+                lines.forEach(el => el.remove());
+                lines = [];
+
+                const count = 8;
+                for (let i = 0; i < count; i++) {
+                    const line = document.createElement('div');
+                    line.className = 'glitch-line';
+                    const width = 60 + Math.random() * 180;
+                    const height = 1 + Math.random() * 2;
+                    const top = 3 + Math.random() * 94;
+                    const left = 3 + Math.random() * 94;
+                    line.style.width = width + 'px';
+                    line.style.height = height + 'px';
+                    line.style.top = top + '%';
+                    line.style.left = left + '%';
+                    const colors = [
+                        'rgba(255,255,255,0.8)',
+                        'rgba(255,200,200,0.8)',
+                        'rgba(200,255,200,0.8)',
+                        'rgba(200,200,255,0.8)',
+                        'rgba(255,255,100,0.7)',
+                        'rgba(255,150,150,0.7)'
+                    ];
+                    line.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    line.style.opacity = '0';
+                    line.style.transition = 'opacity 0.05s';
+                    document.body.appendChild(line);
+                    lines.push(line);
+                }
+            }
+
+            // ---- 更新线条 ----
+            function updateLines() {
+                lines.forEach(line => {
+                    const active = Math.random() > 0.35;
+                    if (active) {
+                        line.style.opacity = (0.3 + Math.random() * 0.7).toString();
+                        const dy = (Math.random() - 0.5) * 4;
+                        line.style.transform = `translateY(${dy}px)`;
+                    } else {
+                        line.style.opacity = '0';
+                    }
+                });
+            }
+
+            // ---- 启动干扰（波浪滤镜 + 线条） ----
+            function startGlitch() {
+                if (glitchActive) return;
+                glitchActive = true;
+
+                createGlitchLines();
+                updateLines();
+                lineInterval = setInterval(updateLines, 70);
+
+                body.classList.add('glitch-wave');
+
+                glitchTimer = setTimeout(function() {
+                    // 停止线条更新
+                    if (lineInterval) {
+                        clearInterval(lineInterval);
+                        lineInterval = null;
+                    }
+                    // 淡出线条
+                    lines.forEach(line => {
+                        line.style.opacity = '0';
+                        line.style.transition = 'opacity 0.4s';
+                    });
+                    // 移除波浪滤镜
+                    body.classList.remove('glitch-wave');
+
+                    // === 新增：密码提示恢复正常 ===
+                    hint.textContent = '密码提示：我们一家三口要永远幸福';
+                    // 确保移除可能残留的渗血类（虽然textContent会移除span，但安全起见）
+                    const happy = document.getElementById('happy');
+                    if (happy) {
+                        happy.classList.remove('bleeding');
+                    }
+
+                    // 清理线条DOM
+                    setTimeout(function() {
+                        lines.forEach(el => el.remove());
+                        lines = [];
+                        glitchActive = false;
+                    }, 500);
+                    glitchTimer = null;
+                }, 1500);
+            }
+
+            // ---- 重置特效（仅重置干扰） ----
+            function resetGlitchOnly() {
+                if (glitchTimer) { clearTimeout(glitchTimer);
+                    glitchTimer = null; }
+                if (lineInterval) { clearInterval(lineInterval);
+                    lineInterval = null; }
+                lines.forEach(el => el.remove());
+                lines = [];
+                glitchActive = false;
+                body.classList.remove('glitch-wave');
+            }
+
+            // ---- 完全重置所有 ----
+            function resetAll() {
+                if (bleedTimer) { clearTimeout(bleedTimer);
+                    bleedTimer = null; }
+                if (flowTimer) { clearTimeout(flowTimer);
+                    flowTimer = null; }
+                resetGlitchOnly();
+                // 重置提示（避免残留）
+                hint.textContent = '';
+                const happy = document.getElementById('happy');
+                if (happy) {
+                    happy.classList.remove('bleeding');
+                }
+            }
+
+            // ---- 提交处理 ----
+            function handleSubmit() {
+                const pwd = input.value;
+
+                if (pwd === 'happiness') {
+                    if (bleedTimer) clearTimeout(bleedTimer);
+                    if (flowTimer) clearTimeout(flowTimer);
+                    if (glitchTimer) clearTimeout(glitchTimer);
+                    if (lineInterval) clearInterval(lineInterval);
+                    window.location.href = '电脑桌面.html';
+                    return;
+                }
+
+                resetAll();
+
+                if (pwd.trim() !== '') {
+                    hint.innerHTML = '密码提示：我们一家三口要永远<span id="happy">幸福</span>';
+
+                    bleedTimer = setTimeout(function() {
+                        const happy = document.getElementById('happy');
+                        if (happy) {
+                            happy.classList.add('bleeding');
+                        }
+                        bleedTimer = null;
+
+                        flowTimer = setTimeout(function() {
+                            startGlitch();
+                            flowTimer = null;
+                        }, 5000);
+
+                    }, 3000);
+                } else {
+                    if (hint.textContent.trim() === '' && hint.children.length === 0) {
+                        hint.textContent = '请输入密码';
+                    }
+                }
+            }
+
+            // ---- 事件绑定 ----
+            btn.addEventListener('click', handleSubmit);
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSubmit();
+                }
+            });
+
+            // ---- 输入时不做任何中断 ----
+            input.addEventListener('input', function() {
+                // 只移除输入框错误样式
+                const section = document.querySelector('.password-section');
+                if (section) {
+                    section.classList.remove('error');
+                }
+            });
+
+            setTimeout(() => input.focus(), 300);
+
+            console.log('Windows 7 登录界面加载完成（波浪扭曲 + 提示自动恢复）');
+            console.log('密码: happiness');
+        })();
+    </script>
+</body>
+</html>

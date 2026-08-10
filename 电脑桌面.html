@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>桌面</title>
+    <style>
+        /* ===== 全局重置 & 基础 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: #2a2a2a;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ===== 桌面壁纸 ===== */
+        #desktop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 30% 40%, #4a8db7 0%, #1a3a5c 40%, #0d1f33 70%, #080f1a 100%);
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        /* 壁纸装饰光效 */
+        #desktop::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -10%;
+            width: 60%;
+            height: 70%;
+            background: radial-gradient(ellipse, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        #desktop::after {
+            content: '';
+            position: absolute;
+            bottom: 10%;
+            right: 5%;
+            width: 40%;
+            height: 50%;
+            background: radial-gradient(ellipse, rgba(255, 215, 140, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* 壁纸上的"光晕" - 模拟Win7壁纸效果 */
+        .wallpaper-glow {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(80px);
+        }
+        .wallpaper-glow.g1 {
+            width: 600px;
+            height: 600px;
+            top: 10%;
+            left: 20%;
+            background: rgba(70, 150, 220, 0.15);
+        }
+        .wallpaper-glow.g2 {
+            width: 500px;
+            height: 500px;
+            bottom: 5%;
+            right: 10%;
+            background: rgba(200, 180, 100, 0.10);
+        }
+        .wallpaper-glow.g3 {
+            width: 300px;
+            height: 300px;
+            top: 50%;
+            left: 60%;
+            background: rgba(255, 200, 150, 0.08);
+        }
+
+        /* ===== 桌面图标 ===== */
+        .desktop-icons {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 1;
+            padding: 10px;
+        }
+
+        .desktop-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            padding: 8px 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            color: #fff;
+            text-align: center;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+            font-size: 11px;
+            line-height: 1.3;
+            border: 1px solid transparent;
+        }
+        .desktop-icon:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.20);
+        }
+        .desktop-icon:active {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        .desktop-icon .icon-img {
+            font-size: 44px;
+            line-height: 1;
+            margin-bottom: 4px;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            transition: transform 0.1s;
+        }
+        .desktop-icon:hover .icon-img {
+            transform: scale(1.05);
+        }
+        .desktop-icon .icon-label {
+            word-wrap: break-word;
+            max-width: 72px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 1px 6px;
+            border-radius: 4px;
+            backdrop-filter: blur(2px);
+            font-size: 11px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ===== 窗口容器 ===== */
+        .windows-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .windows-container>* {
+            pointer-events: auto;
+        }
+
+        /* ===== 窗口样式 ===== */
+        .window {
+            position: absolute;
+            min-width: 320px;
+            min-height: 200px;
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 8px 8px 0 0;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.2s, opacity 0.2s, transform 0.2s;
+            pointer-events: auto;
+            animation: windowAppear 0.25s ease-out;
+        }
+        .window.minimized {
+            transform: scale(0.9) translateY(20px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .window.maximized {
+            border-radius: 0 !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: calc(100% - 48px) !important;
+            bottom: 48px !important;
+            right: 0 !important;
+        }
+        .window.closed {
+            display: none;
+        }
+
+        @keyframes windowAppear {
+            from {
+                transform: scale(0.92);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* 窗口标题栏 */
+        .window-titlebar {
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            height: 36px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 242, 245, 0.92) 100%);
+            border-radius: 8px 8px 0 0;
+            cursor: default;
+            flex-shrink: 0;
+            border-bottom: 1px solid rgba(200, 200, 200, 0.4);
+        }
+        .window.maximized .window-titlebar {
+            border-radius: 0;
+        }
+        .window-titlebar .win-icon {
+            font-size: 16px;
+            margin-right: 8px;
+            opacity: 0.8;
+        }
+        .window-titlebar .win-title {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1a1a1a;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .window-titlebar .win-controls {
+            display: flex;
+            gap: 6px;
+            margin-left: auto;
+        }
+        .window-titlebar .win-controls button {
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+            transition: background 0.15s, color 0.15s;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            line-height: 1;
+        }
+        .window-titlebar .win-controls button:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+        .window-titlebar .win-controls .btn-close:hover {
+            background: #e81123;
+            color: #fff;
+        }
+        .window-titlebar .win-controls .btn-max:hover {
+            background: rgba(0, 120, 215, 0.15);
+        }
+        .window-titlebar .win-controls .btn-min:hover {
+            background: rgba(0, 0, 0, 0.08);
+        }
+
+        /* 窗口内容 */
+        .window-body {
+            flex: 1;
+            padding: 16px 18px;
+            overflow: auto;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 0 0 8px 8px;
+            font-size: 13px;
+            color: #1a1a1a;
+            line-height: 1.6;
+            min-height: 120px;
+        }
+        .window.maximized .window-body {
+            border-radius: 0;
+        }
+        .window-body::-webkit-scrollbar {
+            width: 10px;
+            background: transparent;
+        }
+        .window-body::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+        }
+        .window-body::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 4px;
+        }
+        .window-body::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.35);
+        }
+
+        /* ===== 任务栏 ===== */
+        #taskbar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 48px;
+            background: rgba(30, 30, 40, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 -2px 20px rgba(0, 0, 0, 0.3);
+            gap: 4px;
+        }
+        /* 任务栏底部光晕 */
+        #taskbar::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(100, 180, 255, 0.15), transparent);
+            pointer-events: none;
+        }
+
+        /* 开始按钮 */
+        .start-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 52px;
+            height: 40px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 22px;
+            color: #e8e8e8;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .start-button:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .start-button:active {
+            background: rgba(255, 255, 255, 0.20);
+        }
+        .start-button .win-logo {
+            font-size: 26px;
+            filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
+            background: linear-gradient(135deg, #f9b81b, #f58a1e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+        }
+        .start-button .win-logo-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            margin-left: 2px;
+            letter-spacing: 0.5px;
+            -webkit-text-fill-color: #fff;
+        }
+        .start-button .win-logo-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        /* 任务栏分隔线 */
+        .taskbar-divider {
+            width: 1px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.10);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
+        /* 快速启动 */
+        .quick-launch {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+        .quick-launch .ql-item {
+            width: 34px;
+            height: 34px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #ccc;
+            cursor: pointer;
+            transition: background 0.15s;
+            opacity: 0.8;
+        }
+        .quick-launch .ql-item:hover {
+            background: rgba(255, 255, 255, 0.10);
+            opacity: 1;
+        }
+        .quick-launch .ql-item:active {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        /* 任务栏任务项 */
+        .taskbar-items {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex: 1;
+            overflow: hidden;
+            padding: 0 4px;
+            height: 100%;
+        }
+        .taskbar-item {
+            height: 36px;
+            min-width: 60px;
+            max-width: 180px;
+            padding: 0 12px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+            color: #ddd;
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex-shrink: 0;
+        }
+        .taskbar-item:hover {
+            background: rgba(255, 255, 255, 0.10);
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+        .taskbar-item.active {
+            background: rgba(255, 255, 255, 0.14);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 0 1px rgba(100, 180, 255, 0.15);
+        }
+        .taskbar-item .ti-icon {
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .taskbar-item .ti-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* 任务栏激活指示条 */
+        .taskbar-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            left: 20%;
+            width: 60%;
+            height: 3px;
+            background: #4a9eff;
+            border-radius: 2px;
+        }
+        .taskbar-item {
+            position: relative;
+        }
+
+        /* 系统托盘 */
+        .system-tray {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            padding: 0 6px;
+            height: 100%;
+            border-left: 1px solid rgba(255, 255, 255, 0.06);
+            margin-left: 4px;
+        }
+        .tray-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: #ccc;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .tray-icon:hover {
+            background: rgba(255, 255, 255, 0.10);
+        }
+        .tray-clock {
+            color: #ddd;
+            font-size: 12px;
+            padding: 0 6px;
+            cursor: default;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.2;
+        }
+        .tray-clock .time {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .tray-clock .date {
+            font-size: 10px;
+            opacity: 0.7;
+        }
+        .tray-icon .tray-arrow {
+            font-size: 12px;
+            opacity: 0.6;
+        }
+
+        /* 显示桌面按钮 */
+        .show-desktop {
+            width: 10px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-left: 2px;
+            padding: 0 4px;
+            border-radius: 4px;
+            transition: background 0.15s;
+            flex-shrink: 0;
+        }
+        .show-desktop:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .show-desktop .sd-line {
+            width: 1px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.15);
+            border-left: 2px solid rgba(255, 255, 255, 0.10);
+            border-right: 2px solid rgba(255, 255, 255, 0.10);
+            border-radius: 2px;
+        }
+
+        /* ===== 开始菜单 ===== */
+        #start-menu {
+            position: absolute;
+            bottom: 52px;
+            left: 4px;
+            width: 440px;
+            height: 520px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 10px 10px 0 0;
+            box-shadow: 0 8px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-bottom: none;
+            animation: startMenuOpen 0.2s ease-out;
+        }
+        #start-menu.open {
+            display: flex;
+        }
+
+        @keyframes startMenuOpen {
+            from {
+                transform: translateY(12px) scale(0.96);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* 开始菜单顶部 - 用户信息 */
+        .start-user {
+            display: flex;
+            align-items: center;
+            padding: 14px 20px 10px 20px;
+            gap: 14px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            background: rgba(255, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+        .start-user .user-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4a90d9, #357abd);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+        }
+        .start-user .user-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        .start-user .user-desc {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* 开始菜单主体 */
+        .start-body {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        .start-left {
+            width: 240px;
+            padding: 8px 0 8px 12px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            background: rgba(248, 248, 248, 0.3);
+        }
+        .start-left::-webkit-scrollbar {
+            width: 6px;
+        }
+        .start-left::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .start-left::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 3px;
+        }
+
+        .start-right {
+            flex: 1;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .start-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 12px 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.12s;
+            font-size: 13px;
+            color: #1a1a1a;
+        }
+        .start-item:hover {
+            background: rgba(0, 120, 215, 0.10);
+        }
+        .start-item .si-icon {
+            font-size: 18px;
+            width: 28px;
+            text-align: center;
+            flex-shrink: 0;
+            opacity: 0.8;
+        }
+        .start-item .si-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .start-item .si-arrow {
+            margin-left: auto;
+            font-size: 12px;
+            opacity: 0.4;
+        }
+
+        .start-right .start-item {
+            padding: 5px 12px;
+            font-size: 13px;
+        }
+        .start-right .start-item .si-icon {
+            font-size: 16px;
+            width: 24px;
+        }
+
+        .start-divider {
+            height: 1px;
+            background: rgba(0, 0, 0, 0.06);
+            margin: 4px 8px;
+        }
+
+        /* 开始菜单底部 - 关机按钮 */
+        .start-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 16px;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            background: rgba(245, 245, 245, 0.4);
+            flex-shrink: 0;
+            height: 48px;
+        }
+        .start-footer .sf-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.12s;
+            font-size: 13px;
+            color: #1a1a1a;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+        }
+        .start-footer .sf-btn:hover {
+            background: rgba(0, 0, 0, 0.06);
+        }
+        .start-footer .sf-btn.shutdown {
+            color: #c0392b;
+        }
+        .start-footer .sf-btn.shutdown:hover {
+            background: rgba(192, 57, 43, 0.12);
+        }
+        .start-footer .sf-btn .sf-icon {
+            font-size: 18px;
+        }
+
+        /* ===== 右键菜单 (简易) ===== */
+        #context-menu {
+            position: fixed;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            border-radius: 6px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05);
+            padding: 4px 0;
+            z-index: 999;
+            display: none;
+            min-width: 180px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        #context-menu .cm-item {
+            padding: 6px 20px;
+            font-size: 13px;
+            color: #1a1a1a;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.1s;
+        }
+        #context-menu .cm-item:hover {
+            background: rgba(0, 120, 215, 0.12);
+        }
+        #context-menu .cm-item .cm-icon {
+            font-size: 16px;
+            width: 20px;
+            text-align: center;
+            opacity: 0.7;
+        }
+        #context-menu .cm-divider {
+            height: 1px;
+            background: rgba(0, 0, 0, 0.06);
+            margin: 4px 8px;
+        }
+
+        /* ===== 工具提示 ===== */
+        .tooltip {
+            position: fixed;
+            background: rgba(40, 40, 48, 0.92);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 9999;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+            display: none;
+            white-space: nowrap;
+        }
+
+        /* ===== 响应式调整 ===== */
+        @media (max-width: 600px) {
+            #start-menu {
+                width: 94%;
+                left: 3%;
+                height: 70vh;
+                bottom: 52px;
+            }
+            .start-left {
+                width: 150px;
+            }
+            .taskbar-item {
+                min-width: 40px;
+                max-width: 80px;
+                padding: 0 6px;
+            }
+            .taskbar-item .ti-title {
+                display: none;
+            }
+            .desktop-icon {
+                width: 64px;
+            }
+            .desktop-icon .icon-img {
+                font-size: 34px;
+                width: 42px;
+                height: 42px;
+            }
+            .desktop-icon .icon-label {
+                font-size: 10px;
+            }
+            .window {
+                min-width: 260px;
+                min-height: 160px;
+            }
+            .quick-launch .ql-item {
+                width: 28px;
+                height: 28px;
+                font-size: 16px;
+            }
+            .start-button {
+                width: 40px;
+            }
+            .start-button .win-logo {
+                font-size: 20px;
+            }
+            .start-button .win-logo-text {
+                display: none;
+            }
+            .tray-clock .date {
+                display: none;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .desktop-icons {
+                top: 10px;
+                left: 10px;
+                gap: 6px;
+            }
+            .desktop-icon {
+                width: 56px;
+                padding: 4px 2px;
+            }
+            .desktop-icon .icon-img {
+                font-size: 28px;
+                width: 36px;
+                height: 36px;
+            }
+            .desktop-icon .icon-label {
+                font-size: 9px;
+                max-width: 56px;
+            }
+            #start-menu {
+                height: 60vh;
+            }
+            .start-left {
+                width: 120px;
+                padding: 4px 0 4px 6px;
+            }
+            .start-item {
+                font-size: 12px;
+                padding: 4px 8px 4px 4px;
+            }
+            .start-item .si-icon {
+                font-size: 15px;
+                width: 22px;
+            }
+            .window {
+                min-width: 200px;
+                min-height: 120px;
+            }
+            .window-titlebar {
+                height: 30px;
+                padding: 0 6px;
+            }
+            .window-titlebar .win-title {
+                font-size: 11px;
+            }
+            .window-titlebar .win-controls button {
+                width: 22px;
+                height: 22px;
+                font-size: 11px;
+            }
+            .window-body {
+                padding: 10px 12px;
+                font-size: 12px;
+                min-height: 80px;
+            }
+        }
+
+        /* ===== 通用辅助 ===== */
+        .hidden {
+            display: none !important;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 桌面图标选中效果 */
+        .desktop-icon.selected {
+            background: rgba(255, 255, 255, 0.20);
+            border-color: rgba(255, 255, 255, 0.30);
+        }
+
+        /* 窗口拖拽时的过渡 */
+        .window.dragging {
+            transition: none !important;
+            box-shadow: 0 12px 60px rgba(0, 0, 0, 0.5);
+            opacity: 0.95;
+        }
+
+        /* 任务栏程序图标闪烁 (通知) */
+        .taskbar-item.flash {
+            animation: flashTask 0.6s ease-in-out 3;
+        }
+        @keyframes flashTask {
+            0%,
+            100% {
+                background: rgba(255, 255, 255, 0.06);
+            }
+            50% {
+                background: rgba(255, 200, 50, 0.15);
+            }
+        }
+
+        /* 窗口内容样式 - 计算机窗口 */
+        .drive-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+            padding: 4px 0;
+        }
+        .drive-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            transition: background 0.15s;
+            cursor: pointer;
+        }
+        .drive-item:hover {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: rgba(0, 120, 215, 0.2);
+        }
+        .drive-item .drive-icon {
+            font-size: 36px;
+            margin-bottom: 4px;
+        }
+        .drive-item .drive-label {
+            font-size: 12px;
+            color: #333;
+        }
+        .drive-item .drive-size {
+            font-size: 10px;
+            color: #888;
+        }
+
+        /* 回收站内容 */
+        .recycle-empty {
+            text-align: center;
+            padding: 30px 0;
+            color: #999;
+            font-size: 14px;
+        }
+        .recycle-empty .re-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        /* 用户文件夹内容 */
+        .folder-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            padding: 4px 0;
+        }
+        .folder-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(0, 0, 0, 0.03);
+            transition: background 0.15s;
+            cursor: pointer;
+        }
+        .folder-item:hover {
+            background: rgba(255, 255, 255, 0.7);
+        }
+        .folder-item .folder-icon {
+            font-size: 32px;
+            margin-bottom: 2px;
+        }
+        .folder-item .folder-label {
+            font-size: 12px;
+            color: #333;
+        }
+
+        /* IE 窗口内容 */
+        .ie-content {
+            padding: 8px 0;
+        }
+        .ie-content .ie-urlbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 4px;
+            padding: 4px 12px;
+            margin-bottom: 16px;
+        }
+        .ie-content .ie-urlbar input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 4px 0;
+            font-size: 13px;
+            color: #333;
+            outline: none;
+            font-family: inherit;
+        }
+        .ie-content .ie-urlbar .ie-go {
+            padding: 2px 12px;
+            background: #4a90d9;
+            color: #fff;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+            transition: background 0.15s;
+        }
+        .ie-content .ie-urlbar .ie-go:hover {
+            background: #357abd;
+        }
+        .ie-content .ie-page {
+            min-height: 100px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            padding: 16px;
+            font-size: 13px;
+            color: #333;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+        .ie-content .ie-page .ie-welcome {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1a1a1a;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 桌面 ===== -->
+    <div id="desktop">
+        <!-- 壁纸光晕 -->
+        <div class="wallpaper-glow g1"></div>
+        <div class="wallpaper-glow g2"></div>
+        <div class="wallpaper-glow g3"></div>
+
+        <!-- 桌面图标 -->
+        <div class="desktop-icons" id="desktopIcons">
+            <div class="desktop-icon" data-app="computer" data-label="计算机" ondblclick="openWindow('computer')">
+                <div class="icon-img">🖥️</div>
+                <span class="icon-label">计算机</span>
+            </div>
+            <div class="desktop-icon" data-app="user" data-label="用户文件夹" ondblclick="openWindow('user')">
+                <div class="icon-img">👤</div>
+                <span class="icon-label">用户文件夹</span>
+            </div>
+            <div class="desktop-icon" data-app="recycle" data-label="回收站" ondblclick="openWindow('recycle')">
+                <div class="icon-img">🗑️</div>
+                <span class="icon-label">回收站</span>
+            </div>
+            <div class="desktop-icon" data-app="ie" data-label="Internet Explorer" ondblclick="openWindow('ie')">
+                <div class="icon-img">🌐</div>
+                <span class="icon-label">Internet Explorer</span>
+            </div>
+        </div>
+
+        <!-- 窗口容器 -->
+        <div class="windows-container" id="windowsContainer"></div>
+    </div>
+
+    <!-- ===== 任务栏 ===== -->
+    <div id="taskbar">
+        <!-- 开始按钮 -->
+        <div class="start-button" id="startButton" title="开始">
+            <div class="win-logo-wrapper">
+                <span class="win-logo">◆</span>
+                <span class="win-logo-text">开始</span>
+            </div>
+        </div>
+
+        <div class="taskbar-divider"></div>
+
+        <!-- 快速启动 -->
+        <div class="quick-launch">
+            <div class="ql-item" title="Internet Explorer" onclick="openWindow('ie')">🌐</div>
+            <div class="ql-item" title="Windows 资源管理器" onclick="openWindow('computer')">📁</div>
+            <div class="ql-item" title="显示桌面" onclick="showDesktop()">⬛</div>
+        </div>
+
+        <div class="taskbar-divider"></div>
+
+        <!-- 任务栏项目 -->
+        <div class="taskbar-items" id="taskbarItems"></div>
+
+        <!-- 系统托盘 -->
+        <div class="system-tray">
+            <div class="tray-icon" title="音量">🔊</div>
+            <div class="tray-icon" title="网络">📶</div>
+            <div class="tray-icon" title="操作中心">🛡️</div>
+            <div class="tray-icon" title="显示隐藏的图标">▲</div>
+            <div class="tray-clock" id="clock">
+                <span class="time" id="clockTime">12:00</span>
+                <span class="date" id="clockDate">2026-08-10</span>
+            </div>
+        </div>
+
+        <!-- 显示桌面 (最右侧) -->
+        <div class="show-desktop" title="显示桌面" onclick="showDesktop()">
+            <div class="sd-line"></div>
+        </div>
+    </div>
+
+    <!-- ===== 开始菜单 ===== -->
+    <div id="start-menu">
+        <!-- 用户信息 -->
+        <div class="start-user">
+            <div class="user-avatar">👤</div>
+            <div>
+                <div class="user-name">Administrator</div>
+                <div class="user-desc">Windows 7 旗舰版</div>
+            </div>
+        </div>
+
+        <!-- 主体 -->
+        <div class="start-body">
+            <div class="start-left">
+                <div class="start-item" onclick="openWindow('ie'); closeStartMenu();">
+                    <span class="si-icon">🌐</span>
+                    <span class="si-label">Internet Explorer</span>
+                </div>
+                <div class="start-item" onclick="openWindow('computer'); closeStartMenu();">
+                    <span class="si-icon">🖥️</span>
+                    <span class="si-label">计算机</span>
+                </div>
+                <div class="start-item" onclick="openWindow('user'); closeStartMenu();">
+                    <span class="si-icon">👤</span>
+                    <span class="si-label">用户文件夹</span>
+                </div>
+                <div class="start-item" onclick="openWindow('recycle'); closeStartMenu();">
+                    <span class="si-icon">🗑️</span>
+                    <span class="si-label">回收站</span>
+                </div>
+                <div class="start-divider"></div>
+                <div class="start-item" onclick="alert('控制面板 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">⚙️</span>
+                    <span class="si-label">控制面板</span>
+                </div>
+                <div class="start-item" onclick="alert('设备和打印机 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">🖨️</span>
+                    <span class="si-label">设备和打印机</span>
+                </div>
+                <div class="start-item" onclick="alert('默认程序 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">📄</span>
+                    <span class="si-label">默认程序</span>
+                </div>
+                <div class="start-item" onclick="alert('帮助和支持 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">❓</span>
+                    <span class="si-label">帮助和支持</span>
+                </div>
+            </div>
+            <div class="start-right">
+                <div class="start-item" onclick="alert('个人文件夹 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">📂</span>
+                    <span class="si-label">个人文件夹</span>
+                </div>
+                <div class="start-item" onclick="alert('文档 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">📄</span>
+                    <span class="si-label">文档</span>
+                </div>
+                <div class="start-item" onclick="alert('图片 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">🖼️</span>
+                    <span class="si-label">图片</span>
+                </div>
+                <div class="start-item" onclick="alert('音乐 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">🎵</span>
+                    <span class="si-label">音乐</span>
+                </div>
+                <div class="start-item" onclick="alert('游戏 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">🎮</span>
+                    <span class="si-label">游戏</span>
+                </div>
+                <div class="start-divider"></div>
+                <div class="start-item" onclick="alert('计算机 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">🖥️</span>
+                    <span class="si-label">计算机</span>
+                </div>
+                <div class="start-item" onclick="alert('控制面板 (模拟)'); closeStartMenu();">
+                    <span class="si-icon">⚙️</span>
+                    <span class="si-label">控制面板</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部 -->
+        <div class="start-footer">
+            <button class="sf-btn" onclick="alert('搜索 (模拟)'); closeStartMenu();">
+                <span class="sf-icon">🔍</span> 搜索程序和文件
+            </button>
+            <div style="display:flex; gap:4px;">
+                <button class="sf-btn" onclick="alert('关机 (模拟)'); closeStartMenu();" title="关机">
+                    <span class="sf-icon">⏻</span> 关机
+                </button>
+                <button class="sf-btn" onclick="alert('重启 (模拟)'); closeStartMenu();" title="重启">
+                    <span class="sf-icon">⟳</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 右键菜单 ===== -->
+    <div id="context-menu">
+        <div class="cm-item" onclick="alert('查看 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">👁️</span> 查看
+        </div>
+        <div class="cm-item" onclick="alert('排序方式 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">↕</span> 排序方式
+        </div>
+        <div class="cm-item" onclick="alert('刷新 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">⟳</span> 刷新
+        </div>
+        <div class="cm-divider"></div>
+        <div class="cm-item" onclick="alert('粘贴 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">📋</span> 粘贴
+        </div>
+        <div class="cm-item" onclick="alert('新建 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">📄</span> 新建
+        </div>
+        <div class="cm-divider"></div>
+        <div class="cm-item" onclick="alert('屏幕分辨率 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">🖥️</span> 屏幕分辨率
+        </div>
+        <div class="cm-item" onclick="alert('个性化 (模拟)'); hideContextMenu();">
+            <span class="cm-icon">🎨</span> 个性化
+        </div>
+    </div>
+
+    <!-- ===== 工具提示 ===== -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // ============================================================
+        //  全局状态
+        // ============================================================
+        const state = {
+            windows: [], // { id, app, title, element, minimized, maximized, zIndex }
+            windowZIndex: 10,
+            windowIdCounter: 0,
+            startMenuOpen: false,
+            contextMenuOpen: false,
+            desktopIcons: [],
+            taskbarItems: {},
+        };
+
+        // ============================================================
+        //  时钟
+        // ============================================================
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const y = now.getFullYear();
+            const mo = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            document.getElementById('clockTime').textContent = h + ':' + m;
+            document.getElementById('clockDate').textContent = y + '-' + mo + '-' + d;
+        }
+        updateClock();
+        setInterval(updateClock, 10000);
+
+        // ============================================================
+        //  开始菜单
+        // ============================================================
+        const startButton = document.getElementById('startButton');
+        const startMenu = document.getElementById('start-menu');
+
+        startButton.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleStartMenu();
+        });
+
+        function toggleStartMenu() {
+            state.startMenuOpen = !state.startMenuOpen;
+            startMenu.classList.toggle('open', state.startMenuOpen);
+            if (state.startMenuOpen) {
+                startButton.style.background = 'rgba(255,255,255,0.16)';
+            } else {
+                startButton.style.background = '';
+            }
+        }
+
+        function closeStartMenu() {
+            state.startMenuOpen = false;
+            startMenu.classList.remove('open');
+            startButton.style.background = '';
+        }
+
+        // 点击其他地方关闭开始菜单
+        document.addEventListener('click', function(e) {
+            if (state.startMenuOpen) {
+                const target = e.target;
+                if (!startMenu.contains(target) && target !== startButton && !startButton.contains(target)) {
+                    closeStartMenu();
+                }
+            }
+        });
+
+        // ============================================================
+        //  窗口管理
+        // ============================================================
+        function openWindow(app) {
+            // 如果已经打开，则激活
+            const existing = state.windows.find(w => w.app === app && !w.closed);
+            if (existing) {
+                bringToFront(existing);
+                if (existing.minimized) {
+                    restoreWindow(existing);
+                }
+                return;
+            }
+
+            const configs = {
+                computer: {
+                    title: '计算机',
+                    icon: '🖥️',
+                    width: 520,
+                    height: 380,
+                    content: `
+                        <div class="drive-list">
+                            <div class="drive-item">
+                                <div class="drive-icon">💾</div>
+                                <div class="drive-label">本地磁盘 (C:)</div>
+                                <div class="drive-size">已用 45.2 GB / 总计 128 GB</div>
+                            </div>
+                            <div class="drive-item">
+                                <div class="drive-icon">💿</div>
+                                <div class="drive-label">本地磁盘 (D:)</div>
+                                <div class="drive-size">已用 112 GB / 总计 256 GB</div>
+                            </div>
+                            <div class="drive-item">
+                                <div class="drive-icon">📀</div>
+                                <div class="drive-label">DVD 驱动器 (E:)</div>
+                                <div class="drive-size">无媒体</div>
+                            </div>
+                            <div class="drive-item">
+                                <div class="drive-icon">🔌</div>
+                                <div class="drive-label">可移动磁盘 (F:)</div>
+                                <div class="drive-size">未插入</div>
+                            </div>
+                        </div>
+                    `
+                },
+                user: {
+                    title: '用户文件夹',
+                    icon: '👤',
+                    width: 460,
+                    height: 340,
+                    content: `
+                        <div class="folder-list">
+                            <div class="folder-item"><div class="folder-icon">📄</div><div class="folder-label">文档</div></div>
+                            <div class="folder-item"><div class="folder-icon">🖼️</div><div class="folder-label">图片</div></div>
+                            <div class="folder-item"><div class="folder-icon">🎵</div><div class="folder-label">音乐</div></div>
+                            <div class="folder-item"><div class="folder-icon">🎬</div><div class="folder-label">视频</div></div>
+                            <div class="folder-item"><div class="folder-icon">📥</div><div class="folder-label">下载</div></div>
+                            <div class="folder-item"><div class="folder-icon">🏠</div><div class="folder-label">桌面</div></div>
+                        </div>
+                    `
+                },
+                recycle: {
+                    title: '回收站',
+                    icon: '🗑️',
+                    width: 420,
+                    height: 300,
+                    content: `
+                        <div class="recycle-empty">
+                            <div class="re-icon">🗑️</div>
+                            <div>回收站为空</div>
+                            <div style="font-size:12px; color:#aaa; margin-top:6px;">所有已删除的文件都放在这里</div>
+                        </div>
+                    `
+                },
+                ie: {
+                    title: 'Internet Explorer',
+                    icon: '🌐',
+                    width: 580,
+                    height: 420,
+                    content: `
+                        <div class="ie-content">
+                            <div class="ie-urlbar">
+                                <span>🔗</span>
+                                <input type="text" value="https://www.microsoft.com/zh-cn" id="ieUrlInput" />
+                                <button class="ie-go" onclick="alert('导航到: ' + document.getElementById('ieUrlInput').value)">转到</button>
+                            </div>
+                            <div class="ie-page">
+                                <div class="ie-welcome">🌐 欢迎使用 Internet Explorer</div>
+                                <p>这是 Windows 7 旗舰版自带的浏览器。</p>
+                                <p style="color:#666; font-size:12px; margin-top:12px;">🔒 安全浏览 · 快速访问</p>
+                                <p style="color:#888; font-size:12px; margin-top:8px;">点击 "转到" 按钮模拟导航。</p>
+                            </div>
+                        </div>
+                    `
+                }
+            };
+
+            const cfg = configs[app];
+            if (!cfg) return;
+
+            // 计算位置 - 层叠偏移
+            const offset = state.windows.length * 28;
+            const baseX = Math.min(60 + offset, window.innerWidth - cfg.width - 40);
+            const baseY = Math.min(40 + offset, window.innerHeight - cfg.height - 100);
+
+            const id = ++state.windowIdCounter;
+            const winData = {
+                id: id,
+                app: app,
+                title: cfg.title,
+                icon: cfg.icon,
+                element: null,
+                minimized: false,
+                maximized: false,
+                closed: false,
+                zIndex: ++state.windowZIndex,
+                x: baseX,
+                y: baseY,
+                width: Math.min(cfg.width, window.innerWidth - 40),
+                height: Math.min(cfg.height, window.innerHeight - 100),
+            };
+
+            // 创建窗口DOM
+            const winEl = document.createElement('div');
+            winEl.className = 'window';
+            winEl.style.width = winData.width + 'px';
+            winEl.style.height = winData.height + 'px';
+            winEl.style.left = winData.x + 'px';
+            winEl.style.top = winData.y + 'px';
+            winEl.style.zIndex = winData.zIndex;
+            winEl.dataset.windowId = id;
+
+            // 标题栏
+            const titlebar = document.createElement('div');
+            titlebar.className = 'window-titlebar';
+            titlebar.innerHTML = `
+                <span class="win-icon">${winData.icon}</span>
+                <span class="win-title">${winData.title}</span>
+                <div class="win-controls">
+                    <button class="btn-min" title="最小化">─</button>
+                    <button class="btn-max" title="最大化">☐</button>
+                    <button class="btn-close" title="关闭">✕</button>
+                </div>
+            `;
+            winEl.appendChild(titlebar);
+
+            // 内容
+            const body = document.createElement('div');
+            body.className = 'window-body';
+            body.innerHTML = cfg.content;
+            winEl.appendChild(body);
+
+            document.getElementById('windowsContainer').appendChild(winEl);
+            winData.element = winEl;
+
+            // 保存引用
+            state.windows.push(winData);
+            state.taskbarItems[id] = { winData, element: null };
+
+            // 添加到任务栏
+            addTaskbarItem(winData);
+
+            // 事件绑定
+            setupWindowEvents(winData);
+
+            // 激活
+            bringToFront(winData);
+
+            return winData;
+        }
+
+        function setupWindowEvents(winData) {
+            const el = winData.element;
+            const titlebar = el.querySelector('.window-titlebar');
+            const btnMin = el.querySelector('.btn-min');
+            const btnMax = el.querySelector('.btn-max');
+            const btnClose = el.querySelector('.btn-close');
+
+            // 最小化
+            btnMin.addEventListener('click', function(e) {
+                e.stopPropagation();
+                minimizeWindow(winData);
+            });
+
+            // 最大化
+            btnMax.addEventListener('click', function(e) {
+                e.stopPropagation();
+                toggleMaximize(winData);
+            });
+
+            // 关闭
+            btnClose.addEventListener('click', function(e) {
+                e.stopPropagation();
+                closeWindow(winData);
+            });
+
+            // 双击标题栏切换最大化
+            titlebar.addEventListener('dblclick', function(e) {
+                if (!winData.maximized) {
+                    toggleMaximize(winData);
+                } else {
+                    toggleMaximize(winData);
+                }
+            });
+
+            // 拖拽
+            let isDragging = false;
+            let dragStartX, dragStartY, startLeft, startTop;
+
+            titlebar.addEventListener('mousedown', function(e) {
+                if (e.target.closest('.win-controls')) return;
+                if (winData.maximized) {
+                    // 从最大化拖拽时先还原
+                    toggleMaximize(winData);
+                    // 重新获取位置
+                    const rect = el.getBoundingClientRect();
+                    startLeft = rect.left;
+                    startTop = rect.top;
+                } else {
+                    const rect = el.getBoundingClientRect();
+                    startLeft = rect.left;
+                    startTop = rect.top;
+                }
+                isDragging = true;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                el.classList.add('dragging');
+                bringToFront(winData);
+                document.addEventListener('mousemove', onDrag);
+                document.addEventListener('mouseup', onDragEnd);
+                e.preventDefault();
+            });
+
+            function onDrag(e) {
+                if (!isDragging) return;
+                const dx = e.clientX - dragStartX;
+                const dy = e.clientY - dragStartY;
+                let newX = startLeft + dx;
+                let newY = startTop + dy;
+                // 限制不能完全拖出屏幕
+                newX = Math.max(-50, Math.min(newX, window.innerWidth - 100));
+                newY = Math.max(-20, Math.min(newY, window.innerHeight - 80));
+                el.style.left = newX + 'px';
+                el.style.top = newY + 'px';
+                winData.x = newX;
+                winData.y = newY;
+            }
+
+            function onDragEnd() {
+                if (isDragging) {
+                    isDragging = false;
+                    el.classList.remove('dragging');
+                    document.removeEventListener('mousemove', onDrag);
+                    document.removeEventListener('mouseup', onDragEnd);
+                }
+            }
+
+            // 点击窗口激活
+            el.addEventListener('mousedown', function() {
+                bringToFront(winData);
+            });
+        }
+
+        function bringToFront(winData) {
+            winData.zIndex = ++state.windowZIndex;
+            winData.element.style.zIndex = winData.zIndex;
+            // 更新任务栏激活状态
+            updateTaskbarActive();
+            // 如果窗口最小化，恢复
+            if (winData.minimized) {
+                restoreWindow(winData);
+            }
+        }
+
+        function minimizeWindow(winData) {
+            if (winData.maximized) return;
+            winData.minimized = true;
+            winData.element.classList.add('minimized');
+            updateTaskbarActive();
+        }
+
+        function restoreWindow(winData) {
+            winData.minimized = false;
+            winData.element.classList.remove('minimized');
+            updateTaskbarActive();
+        }
+
+        function toggleMaximize(winData) {
+            if (winData.minimized) {
+                restoreWindow(winData);
+            }
+            winData.maximized = !winData.maximized;
+            winData.element.classList.toggle('maximized', winData.maximized);
+
+            // 修改按钮图标
+            const btnMax = winData.element.querySelector('.btn-max');
+            if (winData.maximized) {
+                btnMax.textContent = '⧉';
+            } else {
+                btnMax.textContent = '☐';
+            }
+
+            // 如果最大化，调整大小
+            if (winData.maximized) {
+                winData.element.style.width = '';
+                winData.element.style.height = '';
+                winData.element.style.left = '';
+                winData.element.style.top = '';
+            } else {
+                // 还原到之前的大小
+                const w = Math.min(winData.width || 520, window.innerWidth - 40);
+                const h = Math.min(winData.height || 380, window.innerHeight - 100);
+                winData.element.style.width = w + 'px';
+                winData.element.style.height = h + 'px';
+                const x = Math.min(winData.x || 60, window.innerWidth - w - 20);
+                const y = Math.min(winData.y || 40, window.innerHeight - h - 60);
+                winData.element.style.left = x + 'px';
+                winData.element.style.top = y + 'px';
+                winData.x = x;
+                winData.y = y;
+                winData.width = w;
+                winData.height = h;
+            }
+            updateTaskbarActive();
+        }
+
+        function closeWindow(winData) {
+            winData.closed = true;
+            winData.element.classList.add('closed');
+            // 从任务栏移除
+            const taskItem = state.taskbarItems[winData.id];
+            if (taskItem && taskItem.element) {
+                taskItem.element.remove();
+            }
+            delete state.taskbarItems[winData.id];
+            // 从状态中移除 (保留但标记关闭)
+            setTimeout(() => {
+                if (winData.element) {
+                    winData.element.remove();
+                }
+            }, 300);
+            updateTaskbarActive();
+        }
+
+        function closeAllWindows() {
+            state.windows.forEach(w => {
+                if (!w.closed) {
+                    closeWindow(w);
+                }
+            });
+        }
+
+        // ============================================================
+        //  任务栏
+        // ============================================================
+        function addTaskbarItem(winData) {
+            const container = document.getElementById('taskbarItems');
+            const item = document.createElement('div');
+            item.className = 'taskbar-item active';
+            item.dataset.windowId = winData.id;
+            item.innerHTML = `
+                <span class="ti-icon">${winData.icon}</span>
+                <span class="ti-title">${winData.title}</span>
+            `;
+            item.addEventListener('click', function() {
+                const w = state.windows.find(win => win.id === winData.id && !win.closed);
+                if (w) {
+                    if (w.minimized) {
+                        restoreWindow(w);
+                        bringToFront(w);
+                    } else {
+                        if (w.maximized) {
+                            bringToFront(w);
+                        } else {
+                            minimizeWindow(w);
+                        }
+                    }
+                }
+            });
+            container.appendChild(item);
+            state.taskbarItems[winData.id] = { winData, element: item };
+        }
+
+        function updateTaskbarActive() {
+            state.windows.forEach(w => {
+                const task = state.taskbarItems[w.id];
+                if (task && task.element) {
+                    const isActive = !w.closed && !w.minimized;
+                    task.element.classList.toggle('active', isActive);
+                }
+            });
+        }
+
+        // ============================================================
+        //  显示桌面
+        // ============================================================
+        let desktopHidden = false;
+
+        function showDesktop() {
+            desktopHidden = !desktopHidden;
+            state.windows.forEach(w => {
+                if (!w.closed) {
+                    if (desktopHidden) {
+                        w.element.style.display = 'none';
+                    } else {
+                        w.element.style.display = '';
+                        if (w.minimized) {
+                            w.element.classList.add('minimized');
+                        }
+                    }
+                }
+            });
+            // 更新任务栏状态
+            updateTaskbarActive();
+        }
+
+        // ============================================================
+        //  右键菜单
+        // ============================================================
+        const contextMenu = document.getElementById('context-menu');
+
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            // 如果点击的是桌面背景
+            if (e.target === document.getElementById('desktop') || e.target.closest('#desktop') === document
+                .getElementById('desktop')) {
+                showContextMenu(e.clientX, e.clientY);
+            } else {
+                hideContextMenu();
+            }
+        });
+
+        function showContextMenu(x, y) {
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = Math.min(x, window.innerWidth - 200) + 'px';
+            contextMenu.style.top = Math.min(y, window.innerHeight - 300) + 'px';
+            state.contextMenuOpen = true;
+        }
+
+        function hideContextMenu() {
+            contextMenu.style.display = 'none';
+            state.contextMenuOpen = false;
+        }
+
+        document.addEventListener('click', function(e) {
+            if (state.contextMenuOpen && !contextMenu.contains(e.target)) {
+                hideContextMenu();
+            }
+        });
+
+        // ============================================================
+        //  工具提示 (简易)
+        // ============================================================
+        const tooltip = document.getElementById('tooltip');
+        document.querySelectorAll('[title]').forEach(el => {
+            el.addEventListener('mouseenter', function(e) {
+                const text = this.getAttribute('title');
+                if (text) {
+                    tooltip.textContent = text;
+                    tooltip.style.display = 'block';
+                    const rect = this.getBoundingClientRect();
+                    let x = rect.left + rect.width / 2 - tooltip.offsetWidth / 2;
+                    let y = rect.top - tooltip.offsetHeight - 6;
+                    x = Math.max(4, Math.min(x, window.innerWidth - tooltip.offsetWidth - 4));
+                    tooltip.style.left = x + 'px';
+                    tooltip.style.top = y + 'px';
+                }
+            });
+            el.addEventListener('mouseleave', function() {
+                tooltip.style.display = 'none';
+            });
+        });
+
+        // ============================================================
+        //  键盘快捷键
+        // ============================================================
+        document.addEventListener('keydown', function(e) {
+            // Win键 或 Ctrl+Esc 打开开始菜单
+            if (e.key === 'Meta' || (e.ctrlKey && e.key === 'Escape')) {
+                e.preventDefault();
+                toggleStartMenu();
+            }
+            // Esc 关闭开始菜单
+            if (e.key === 'Escape' && state.startMenuOpen) {
+                closeStartMenu();
+            }
+            // Alt+F4 关闭当前窗口
+            if (e.altKey && e.key === 'F4') {
+                e.preventDefault();
+                // 找到最顶层的窗口关闭
+                let topWin = null;
+                let topZ = -1;
+                state.windows.forEach(w => {
+                    if (!w.closed && w.zIndex > topZ) {
+                        topZ = w.zIndex;
+                        topWin = w;
+                    }
+                });
+                if (topWin) {
+                    closeWindow(topWin);
+                }
+            }
+            // Win+D 显示桌面
+            if (e.key === 'd' && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                showDesktop();
+            }
+        });
+
+        // ============================================================
+        //  窗口自适应
+        // ============================================================
+        window.addEventListener('resize', function() {
+            state.windows.forEach(w => {
+                if (!w.closed && !w.maximized) {
+                    const maxW = window.innerWidth - 40;
+                    const maxH = window.innerHeight - 100;
+                    if (w.x + w.width > maxW + 20) {
+                        w.x = Math.max(20, maxW - w.width);
+                        w.element.style.left = w.x + 'px';
+                    }
+                    if (w.y + w.height > maxH + 20) {
+                        w.y = Math.max(20, maxH - w.height);
+                        w.element.style.top = w.y + 'px';
+                    }
+                }
+            });
+        });
+
+        // ============================================================
+        //  初始化 - 打开一个欢迎窗口
+        // ============================================================
+        window.addEventListener('load', function() {
+            // 默认打开计算机窗口
+            setTimeout(() => {
+                openWindow('computer');
+            }, 300);
+
+            // 壁纸光晕动画
+            document.querySelectorAll('.wallpaper-glow').forEach((el, i) => {
+                el.style.transition = 'all 8s ease-in-out';
+                const interval = setInterval(() => {
+                    const x = (Math.random() - 0.5) * 80;
+                    const y = (Math.random() - 0.5) * 80;
+                    el.style.transform = `translate(${x}px, ${y}px) scale(${0.9 + Math.random() * 0.2})`;
+                }, 6000 + i * 2000);
+            });
+        });
+
+        // ============================================================
+        //  额外：双击桌面空白关闭开始菜单
+        // ============================================================
+        document.getElementById('desktop').addEventListener('dblclick', function(e) {
+            if (e.target === this || e.target.closest('.wallpaper-glow')) {
+                closeStartMenu();
+                hideContextMenu();
+            }
+        });
+
+        // ============================================================
+        //  控制台提示
+        // ============================================================
+        console.log('%c Windows 7 旗舰版 桌面模拟 ', 'font-size:18px; font-weight:bold; background:#1a1a2e; color:#f9b81b; padding:10px 20px; border-radius:6px;');
+        console.log('%c 欢迎体验！快捷键: Win键=开始菜单 | Win+D=显示桌面 | Alt+F4=关闭窗口 ', 'font-size:13px; color:#aaa;');
+        console.log('%c 双击桌面图标打开窗口，拖拽标题栏移动窗口 ', 'font-size:13px; color:#aaa;');
+
+        console.log('可用命令: openWindow("computer") | openWindow("user") | openWindow("recycle") | openWindow("ie")');
+        console.log('          closeAllWindows() | showDesktop() | toggleStartMenu()');
+    </script>
+
+</body>
+</html>
